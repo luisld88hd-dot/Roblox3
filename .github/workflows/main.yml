@@ -325,6 +325,71 @@ jobs:
           Write-Host "Passwordless SSH key created successfully."
 
       # ==========================================
+      # 7.5 PRE-INSTALAR .NET + BLOXSTRAP + STUDIO
+      # ==========================================
+      # Para que la PC ya venga lista: cuando te conectes por RDP,
+      # Studio ya está instalado y solo falta entrar con el código.
+      # - .NET 6.0 Desktop Runtime (lo necesita Bloxstrap)
+      # - Bloxstrap v2.11.4 (para abrir Studio)
+      # - Roblox Studio (por winget, por si Bloxstrap falla)
+      # Si algo falla aquí, el workflow SIGUE (no se cancela la PC);
+      # solo se registra el error y se instala a mano después.
+      - name: Pre-install .NET, Bloxstrap and Roblox Studio
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+
+          Write-Host "================================"
+          Write-Host "PRE-INSTALANDO SOFTWARE"
+          Write-Host "================================"
+
+          # --- 1. .NET 6.0 Desktop Runtime ---
+          try {
+            Write-Host ""
+            Write-Host "--- .NET 6.0 Desktop Runtime ---"
+            winget install Microsoft.DotNet.DesktopRuntime.6 --accept-source-agreements --accept-package-agreements --silent --disable-interactivity
+            Write-Host ".NET 6 winget exit: $LASTEXITCODE"
+          } catch {
+            Write-Host ".NET 6 fallo: $($_.Exception.Message)"
+          }
+
+          # --- 2. Bloxstrap v2.11.4 ---
+          try {
+            Write-Host ""
+            Write-Host "--- Bloxstrap v2.11.4 ---"
+            $bloxUrl = "https://github.com/selvoxel/corestrap/releases/download/v2.11.4/Bloxstrap-v2.11.4.exe"
+            $bloxExe = "D:\RDP_DATA\Downloads\Bloxstrap-v2.11.4.exe"
+            Invoke-WebRequest -Uri $bloxUrl -OutFile $bloxExe -UseBasicParsing
+            Write-Host "Bloxstrap descargado."
+            $p = Start-Process -FilePath $bloxExe -ArgumentList "/S" -PassThru -WindowStyle Hidden
+            if ($p.WaitForExit(180000)) {
+              Write-Host "Bloxstrap installer exit: $($p.ExitCode)"
+            } else {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              Write-Host "Bloxstrap installer tardo mas de 180 s; el .exe queda en Descargas para instalarlo a mano."
+            }
+            $desktop = [Environment]::GetFolderPath("Desktop")
+            Copy-Item $bloxExe -Destination "$desktop\Bloxstrap-v2.11.4.exe" -Force -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Bloxstrap fallo: $($_.Exception.Message)"
+          }
+
+          # --- 3. Roblox Studio (winget) ---
+          try {
+            Write-Host ""
+            Write-Host "--- Roblox Studio ---"
+            winget install Roblox.RobloxStudio --accept-source-agreements --accept-package-agreements --silent --disable-interactivity
+            Write-Host "Roblox Studio winget exit: $LASTEXITCODE"
+          } catch {
+            Write-Host "Roblox Studio fallo: $($_.Exception.Message)"
+          }
+
+          Write-Host ""
+          Write-Host "================================"
+          Write-Host "PRE-INSTALACION TERMINADA"
+          Write-Host "================================"
+
+      # ==========================================
       # 8. PINGGY TCP TUNNEL AUTO RECONNECT (MEJORADO)
       # ==========================================
       # CAMBIOS vs la versión original:
