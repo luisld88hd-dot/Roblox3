@@ -305,14 +305,18 @@ jobs:
             Invoke-WebRequest -Uri $bloxUrl -OutFile $bloxExe -UseBasicParsing
             Write-Host "Bloxstrap descargado."
             $p = Start-Process -FilePath $bloxExe -ArgumentList "/S" -PassThru -WindowStyle Hidden
-            if ($p.WaitForExit(180000)) {
+            if ($p.WaitForExit(600000)) {
               Write-Host "Bloxstrap installer exit: $($p.ExitCode)"
             } else {
-              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-              Write-Host "Bloxstrap installer tardo mas de 180 s; el .exe queda en Descargas para instalarlo a mano."
+              Write-Host "Bloxstrap installer sigue tras 600 s; se deja en segundo plano para que termine."
             }
             $desktop = [Environment]::GetFolderPath("Desktop")
             Copy-Item $bloxExe -Destination "$desktop\Bloxstrap-v2.11.4.exe" -Force -ErrorAction SilentlyContinue
+            if (Test-Path "$env:LOCALAPPDATA\Bloxstrap\Bloxstrap.exe") {
+              Write-Host "Bloxstrap INSTALADO OK."
+            } else {
+              Write-Host "Bloxstrap aun no instalado; el .exe queda en Descargas y Escritorio para instalarlo a mano."
+            }
           } catch {
             Write-Host "Bloxstrap fallo: $($_.Exception.Message)"
           }
